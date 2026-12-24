@@ -1,0 +1,26 @@
+# {{ ansible_managed }}
+
+# Network
+bind {{ redis_bind }}
+port {{ redis_port }}
+protected-mode yes
+tcp-keepalive 300
+
+# Authentication
+requirepass {{ redis_password }}
+
+# Process
+daemonize yes
+supervised auto
+pidfile {{ redis_pid_file }}
+loglevel notice
+logfile {{ redis_log_file }}
+
+# Persistence: the visitor count survives restarts
+dir {{ redis_data_dir }}
+dbfilename dump.rdb
+save 900 1
+save 300 10
+save 60 10000
+appendonly yes
+appendfsync everysec

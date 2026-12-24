@@ -1,0 +1,23 @@
+---
+- name: Install Redis
+  ansible.builtin.apt:
+    name: redis-server
+    state: present
+    update_cache: true
+    cache_valid_time: "{{ apt_cache_valid_time }}"
+
+- name: Deploy the Redis configuration
+  ansible.builtin.template:
+    src: redis.conf.j2
+    dest: "{{ redis_config_path }}"
+    owner: redis
+    group: redis
+    mode: "0640"
+  diff: false # keeps the password out of --diff output
+  notify: Restart Redis
+
+- name: Start Redis and enable it at boot
+  ansible.builtin.service:
+    name: redis-server
+    state: started
+    enabled: true
