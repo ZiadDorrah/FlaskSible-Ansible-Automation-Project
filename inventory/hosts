@@ -1,0 +1,13 @@
+# Replace the example addresses with your own servers.
+#
+# One server:  use the same IP in both groups.
+# Two servers: put a different IP in each group.
+#
+# Per-host settings can be added on the same line, for example:
+#   203.0.113.10 ansible_user=debian ansible_ssh_private_key_file=~/.ssh/id_ed25519
+
+[webserver]
+203.0.113.10
+
+[database]
+203.0.113.10
