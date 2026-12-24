@@ -1,0 +1,79 @@
+---
+- name: Install Nginx and Python virtual environment support
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - python3-venv
+    state: present
+    update_cache: true
+    cache_valid_time: "{{ apt_cache_valid_time }}"
+
+- name: Create the application directory
+  ansible.builtin.file:
+    path: "{{ app_dir }}"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: "0755"
+
+# Current Ubuntu and Debian releases block system-wide pip installs (PEP 668).
+- name: Install Python packages in a virtual environment
+  ansible.builtin.pip:
+    name: "{{ app_python_packages }}"
+    virtualenv: "{{ app_venv }}"
+    virtualenv_command: python3 -m venv
+  notify: Restart Flask app
+
+- name: Deploy the Flask application
+  ansible.builtin.template:
+    src: app.py.j2
+    dest: "{{ app_dir }}/app.py"
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: "0600"
+  diff: false # keeps the Redis password out of --diff output
+  notify: Restart Flask app
+
+- name: Deploy the systemd unit
+  ansible.builtin.template:
+    src: flaskapp.service.j2
+    dest: "/etc/systemd/system/{{ app_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Flask app
+
+- name: Start the Flask application and enable it at boot
+  ansible.builtin.systemd_service:
+    name: "{{ app_name }}"
+    state: started
+    enabled: true
+    daemon_reload: true
+
+- name: Deploy the Nginx site
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: "{{ nginx_sites_available }}/{{ app_name }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload Nginx
+
+- name: Enable the Nginx site
+  ansible.builtin.file:
+    src: "{{ nginx_sites_available }}/{{ app_name }}"
+    dest: "{{ nginx_sites_enabled }}/{{ app_name }}"
+    state: link
+  notify: Reload Nginx
+
+- name: Disable the default Nginx site
+  ansible.builtin.file:
+    path: "{{ nginx_sites_enabled }}/default"
+    state: absent
+  notify: Reload Nginx
+
+- name: Start Nginx and enable it at boot
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true
