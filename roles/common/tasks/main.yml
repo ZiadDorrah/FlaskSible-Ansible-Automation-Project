@@ -1,0 +1,36 @@
+---
+- name: Update apt cache and install base utilities
+  ansible.builtin.apt:
+    name: "{{ common_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: "{{ apt_cache_valid_time }}"
+
+- name: Create the application group
+  ansible.builtin.group:
+    name: "{{ app_group }}"
+    system: true
+    state: present
+
+- name: Create the application user
+  ansible.builtin.user:
+    name: "{{ app_user }}"
+    group: "{{ app_group }}"
+    home: "{{ app_user_home }}"
+    shell: "{{ app_user_shell }}"
+    system: true
+    create_home: true
+    state: present
+
+- name: Set ownership and permissions on the home and .ssh directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ app_user_home }}", mode: "0750" }
+    - { path: "{{ app_user_home }}/.ssh", mode: "0700" }
+  loop_control:
+    label: "{{ item.path }}"
