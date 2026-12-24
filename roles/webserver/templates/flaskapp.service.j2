@@ -1,0 +1,19 @@
+# {{ ansible_managed }}
+[Unit]
+Description={{ app_title }} (Gunicorn)
+Wants=network-online.target
+After=network-online.target redis-server.service
+
+[Service]
+User={{ app_user }}
+Group={{ app_group }}
+WorkingDirectory={{ app_dir }}
+ExecStart={{ app_venv }}/bin/gunicorn --workers {{ app_workers }} --bind {{ app_bind }}:{{ app_port }} app:app
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
