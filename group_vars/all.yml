@@ -1,0 +1,66 @@
+---
+# Central configuration for the whole stack.
+
+# --- Base system ---------------------------------------------------------
+common_packages:
+  - curl
+  - git
+  - python3
+  - python3-pip
+apt_cache_valid_time: 3600
+
+# --- Application user ----------------------------------------------------
+app_user: flaskapp
+app_group: flaskapp
+app_user_home: /home/flaskapp
+app_user_shell: /usr/sbin/nologin
+
+# --- Redis ---------------------------------------------------------------
+redis_port: 6379
+
+# Generated on the control node on the first run and kept in .credentials/,
+# which git ignores. To choose your own, replace the lookup with a value
+# encrypted by ansible-vault (letters and digits only).
+redis_password: "{{ lookup('ansible.builtin.password', playbook_dir ~ '/.credentials/redis_password', length=32, chars=['ascii_letters', 'digits']) }}"
+
+# One server: Redis listens on loopback only.
+# Two servers: Redis also listens on the database server's primary IP.
+redis_loopback: 127.0.0.1
+redis_server: "{{ groups['database'] | first }}"
+redis_is_local: "{{ groups['webserver'] | difference([redis_server]) | length == 0 }}"
+redis_bind: >-
+  {{ redis_loopback if redis_is_local | bool
+  else redis_loopback ~ ' ' ~ ansible_facts['default_ipv4']['address'] }}
+redis_host: >-
+  {{ redis_loopback if redis_is_local | bool
+  else hostvars[redis_server]['ansible_facts']['default_ipv4']['address'] }}
+
+redis_config_path: /etc/redis/redis.conf
+redis_data_dir: /var/lib/redis
+redis_log_file: /var/log/redis/redis-server.log
+redis_pid_file: /run/redis/redis-server.pid
+
+# --- Flask application ---------------------------------------------------
+app_name: flaskapp
+app_dir: /var/www/flaskapp
+app_venv: "{{ app_dir }}/venv"
+app_python_packages:
+  - flask>=3.0,<4
+  - redis>=5.0,<6
+  - gunicorn>=22.0,<24
+app_bind: 127.0.0.1
+app_port: 8000
+app_workers: 2
+app_counter_key: flaskapp:hits
+
+# --- Page text -----------------------------------------------------------
+app_title: Welcome to FlaskSible
+app_message: Nginx, Flask and Redis, deployed by a single Ansible playbook.
+app_counter_label: visits so far
+app_error_message: The visitor counter is unavailable right now. Please try again shortly.
+
+# --- Nginx ---------------------------------------------------------------
+nginx_port: 80
+nginx_server_name: _
+nginx_sites_available: /etc/nginx/sites-available
+nginx_sites_enabled: /etc/nginx/sites-enabled
