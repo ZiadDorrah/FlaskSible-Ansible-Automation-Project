@@ -1,0 +1,27 @@
+---
+- name: Prepare every server
+  hosts: webserver:database
+  become: true
+  roles:
+    - common
+
+- name: Deploy Redis
+  hosts: database
+  become: true
+  roles:
+    - database
+
+- name: Deploy Flask and Nginx
+  hosts: webserver
+  become: true
+  roles:
+    - webserver
+  post_tasks:
+    # Goes through Nginx, Flask and Redis without adding to the visitor count.
+    - name: Check that the whole stack responds
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ nginx_port }}/health"
+      register: health_check
+      until: health_check.status == 200
+      retries: 10
+      delay: 2
