@@ -1,0 +1,7 @@
+# Generated secrets - never commit
+.credentials/
+.vault_pass
+
+*.retry
+.ansible/
+__pycache__/
