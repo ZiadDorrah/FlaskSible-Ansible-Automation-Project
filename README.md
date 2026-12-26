@@ -31,6 +31,35 @@ ansible-playbook playbook.yml
 
 Run the playbook again to check idempotency: the recap should show `changed=0` and `failed=0`.
 
+## Project structure
+
+```
+.
+├── ansible.cfg                       # Inventory path, remote user and SSH settings
+├── inventory/
+│   └── hosts                         # Server IPs in [webserver] and [database]
+├── group_vars/
+│   └── all.yml                       # All variables: ports, paths, page text, Redis password
+├── playbook.yml                      # Maps each host group to its roles
+├── docs/
+│   └── screenshots/                  # Proof of a real run
+└── roles/
+    ├── common/
+    │   └── tasks/main.yml
+    ├── database/
+    │   ├── handlers/main.yml         # Restart Redis
+    │   ├── tasks/main.yml
+    │   └── templates/
+    │       └── redis.conf.j2         # Bind address, port, password, persistence
+    └── webserver/
+        ├── handlers/main.yml         # Restart Flask app, reload Nginx
+        ├── tasks/main.yml
+        └── templates/
+            ├── app.py.j2             # Flask app with the visitor counter
+            ├── flaskapp.service.j2   # systemd unit that runs Gunicorn
+            └── nginx.conf.j2         # Reverse proxy from port 80 to Flask
+```
+
 ## Roles
 
 | Role | What it does |
@@ -40,6 +69,22 @@ Run the playbook again to check idempotency: the recap should show `changed=0` a
 | `webserver` | Deploys the Flask app, its systemd service and the Nginx reverse proxy |
 
 Services restart or reload through handlers, only when their configuration changes. The playbook ends by checking `/health`, which tests the whole stack without adding to the counter.
+
+## Verification
+
+Deployed from WSL to an Ubuntu 26.04 virtual machine.
+
+**First run:** everything is installed and configured, with `failed=0`.
+
+![First playbook run: ok=24, changed=18, failed=0](docs/screenshots/first-run.png)
+
+**Second run:** nothing changes, with `changed=0` and `failed=0`.
+
+![Second playbook run: ok=21, changed=0, failed=0](docs/screenshots/second-run.png)
+
+**Visitor counter:** stored in Redis, it goes up on every refresh.
+
+![Welcome page showing the visitor counter](docs/screenshots/visitor-counter.png)
 
 ## Configuration
 
