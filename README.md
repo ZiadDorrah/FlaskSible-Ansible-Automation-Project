@@ -82,9 +82,11 @@ Deployed from WSL to an Ubuntu 26.04 virtual machine.
 
 ![Second playbook run: ok=21, changed=0, failed=0](docs/screenshots/second-run.png)
 
-**Visitor counter:** stored in Redis, it goes up on every refresh.
+**Visitor counter:** stored in Redis, it goes up on every refresh. These were taken two days apart.
 
-![Welcome page showing the visitor counter](docs/screenshots/visitor-counter.png)
+| 24 December | 26 December |
+| --- | --- |
+| ![Visitor counter showing 3 visits](docs/screenshots/visitor-counter.png) | ![Visitor counter showing 11 visits](docs/screenshots/visitor-counter-later.png) |
 
 ## Configuration
 
